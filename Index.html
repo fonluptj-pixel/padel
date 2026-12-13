@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dispos Padel</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eef2f8;color:#14213d;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
+.box{max-width:420px;text-align:center}
+button{font-size:16px;padding:12px 18px;border-radius:10px;border:1.5px solid #14213d;background:#fff;color:#14213d;margin-top:12px}
+input{font-size:16px;padding:12px;width:100%;box-sizing:border-box;border:1.5px solid #9aa8c4;border-radius:10px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="box" id="box"><p id="msg">Chargement de l'appli…</p></div>
+<script>
+(function(){
+  var KEY="padel.v3.exec",CACHE="padel.v3.html";
+  var OK_URL=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
+  var box=document.getElementById("box");
+  function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}return null;}
+  var q=null;try{q=new URLSearchParams(location.search).get("exec");}catch(e){}
+  if(q&&OK_URL.test(q.trim())){ls(KEY,q.trim());try{history.replaceState(null,"",location.pathname);}catch(e){}}
+  var EXEC=ls(KEY)||"";
+  function ask(msg){
+    box.textContent="";
+    var p=document.createElement("p");p.textContent=msg||"Colle ici l'adresse de ton appli Padel (celle qui finit par /exec).";box.appendChild(p);
+    var i=document.createElement("input");i.type="url";i.placeholder="https://script.google.com/macros/s/…/exec";box.appendChild(i);
+    var b=document.createElement("button");b.textContent="Ouvrir l'appli";box.appendChild(b);
+    b.onclick=function(){var v=i.value.trim();if(!OK_URL.test(v)){p.textContent="Cette adresse ne ressemble pas à une adresse d'appli Google (…/exec).";return;}ls(KEY,v);location.reload();};
+  }
+  if(!EXEC){ask();return;}
+  var ADAPTER="(function(){var EXEC="+JSON.stringify(EXEC)+";function mk(ok,fail){return new Proxy({},{get:function(t,name){"
+   +"if(name==='withSuccessHandler')return function(f){return mk(f,fail);};"
+   +"if(name==='withFailureHandler')return function(f){return mk(ok,f);};"
+   +"return function(){var args=[].slice.call(arguments);"
+   +"fetch(EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:String(name),args:args})})"
+   +".then(function(r){return r.json();}).then(function(o){if(o.ok){ok&&ok(o.v);}else{fail&&fail(new Error(o.err));}},function(e){fail&&fail(e);});};}});}"
+   +"window.google={script:{run:mk(null,null)}};window.__padelHosted=true;})();";
+  function boot(html){
+    var tag="<script>"+ADAPTER+"<\/script>";
+    var out=/<head[^>]*>/i.test(html)?html.replace(/<head[^>]*>/i,function(m){return m+tag;}):tag+html;
+    document.open();document.write(out);document.close();
+  }
+  fetch(EXEC+(EXEC.indexOf("?")<0?"?":"&")+"raw=1&t="+Date.now()).then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.text();}).then(function(html){
+    if(html.indexOf("<html")<0&&html.indexOf("<!DOCTYPE")<0)throw new Error("not html");
+    ls(CACHE,html);boot(html);
+  }).catch(function(){
+    var c=ls(CACHE);
+    if(c){boot(c);return;}
+    ask("Impossible de joindre l'appli. Vérifie l'adresse (…/exec) et que le déploiement est ouvert à « Tout le monde ». Tu peux la saisir de nouveau :");
+  });
+})();
+</script>
+</body>
+</html>
